@@ -1,0 +1,32 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/carhms}
+    username: ${DB_USER:carhms}
+    password: ${DB_PASSWORD:carhms_local_only}
+  flyway:
+    enabled: true
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    properties:
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+      timeout: 2h
+carhms:
+  weather-url: ${WEATHER_URL:https://api.open-meteo.com/v1/forecast}
+  ncc-url: ${NCC_URL:https://services2.arcgis.com/WLyMuW006nKOfa5Z/arcgis/rest/services/NCC_Paths_and_Trails/FeatureServer/1/query}
+  catalog-sync-on-start: ${NCC_SYNC_START:true}
+  demo-seed: ${DEMO_SEED:true}
+  demo-password: ${DEMO_PASSWORD:Demo2026!ChangeMe}
+  seed-code: ${SEED_CODE:CAIRN-INVITATION-2026}
+logging:
+  level:
+    root: INFO
