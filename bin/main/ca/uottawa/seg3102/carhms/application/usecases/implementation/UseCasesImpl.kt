@@ -38,7 +38,7 @@ class BrowseHikesImpl(
         }.toList()
 }
 
-class RegisterHikerImpl(private val members: MemberFacade, private val credentials: CredentialService) : RegisterHiker {
+open class RegisterHikerImpl(private val members: MemberFacade, private val credentials: CredentialService) : RegisterHiker {
     @Transactional
     override fun register(query: RegisterHikerQuery): UUID {
         ensure(query.password.length >= 8, "Mot de passe trop court")
@@ -51,7 +51,7 @@ class RegisterHikerImpl(private val members: MemberFacade, private val credentia
     }
 }
 
-class SignUpForHikeImpl(
+open class SignUpForHikeImpl(
     private val registrations: RegistrationFacade, private val members: MemberFacade,
     private val email: EmailService, private val notifications: NotificationFacade
 ) : SignUpForHike {
@@ -67,7 +67,7 @@ class SignUpForHikeImpl(
     }
 }
 
-class CancelSignUpImpl(
+open class CancelSignUpImpl(
     private val registrations: RegistrationFacade, private val members: MemberFacade,
     private val email: EmailService, private val notifications: NotificationFacade
 ) : CancelSignUp {
@@ -131,7 +131,7 @@ class CreateHikeImpl(private val hikes: HikeFacade) : CreateHike {
             query.startAt, query.plannedDurationMinutes, query.registrationDeadline, query.capacity, query.meetingLat, query.meetingLon))
 }
 
-class CancelHikeImpl(
+open class CancelHikeImpl(
     private val hikes: HikeFacade, private val registrations: RegistrationFacade,
     private val members: MemberFacade, private val email: EmailService,
     private val notifications: NotificationFacade
