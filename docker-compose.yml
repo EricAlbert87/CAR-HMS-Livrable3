@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: carhms
       POSTGRES_PASSWORD: ${DB_PASSWORD:-carhms_local_only}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - carhms_postgres:/var/lib/postgresql/data
     healthcheck:
