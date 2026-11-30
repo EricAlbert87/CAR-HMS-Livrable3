@@ -73,7 +73,9 @@ data class CreateHikeQuery(
     val startAt: OffsetDateTime,
     val plannedDurationMinutes: Int,
     val registrationDeadline: OffsetDateTime,
-    val capacity: Int
+    val capacity: Int,
+    val meetingLat: Double? = null,
+    val meetingLon: Double? = null
 )
 
 data class CancelHikeQuery(

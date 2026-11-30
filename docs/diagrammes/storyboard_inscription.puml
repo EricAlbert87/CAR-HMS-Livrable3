@@ -1,0 +1,21 @@
+@startuml
+title Storyboard — S'inscrire à une randonnée
+start
+:Connexion comme randonneur;
+:Parcourir les randonnées;
+:Ouvrir la fiche et sa carte;
+:Cliquer « S'inscrire »;
+:Contrôler adhésion, difficulté et délai;
+if (Conditions satisfaites ?) then (Oui)
+  if (Place disponible ?) then (Oui)
+    :Inscription confirmée;
+  else (Non)
+    :Inscription en liste d'attente;
+  endif
+  :Courriel de confirmation dans Mailpit;
+  :Afficher le statut dans « Mes inscriptions »;
+else (Non)
+  :Refuser la demande avec une explication;
+endif
+stop
+@enduml

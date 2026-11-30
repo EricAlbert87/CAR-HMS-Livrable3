@@ -13,12 +13,14 @@ data class Hike(
     val trailId: String, val startAt: OffsetDateTime, val durationMinutes: Int,
     val deadline: OffsetDateTime, val capacity: Int,
     var status: HikeStatus = HikeStatus.OPEN,
-    var cancellationReason: String? = null
+    var cancellationReason: String? = null,
+    val meetingLat: Double? = null, val meetingLon: Double? = null
 )
 
 data class NewHike(val organizerId: UUID, val title: String, val description: String,
                    val trailId: String, val startAt: OffsetDateTime, val durationMinutes: Int,
-                   val deadline: OffsetDateTime, val capacity: Int)
+                   val deadline: OffsetDateTime, val capacity: Int,
+    val meetingLat: Double? = null, val meetingLon: Double? = null)
 
 interface HikeFactory { fun create(data: NewHike): Hike }
 interface HikeRepository {
@@ -55,6 +57,8 @@ class HikeFacade(
         ensure(data.title.isNotBlank() && data.description.isNotBlank() && data.capacity > 0 && data.durationMinutes > 0, "Informations invalides")
         ensure(data.startAt.isAfter(clock.now()) && data.deadline.isAfter(clock.now()) && data.deadline.isBefore(data.startAt), "Dates invalides")
         ensure(!data.deadline.isBefore(data.startAt.minusDays(14)), "Date limite trop éloignée")
+        ensure((data.meetingLat == null) == (data.meetingLon == null), "Coordonnées de rencontre incomplètes")
+        ensure(data.meetingLat == null || (data.meetingLat in -90.0..90.0 && data.meetingLon!! in -180.0..180.0), "Coordonnées invalides")
         val hike = factory.create(data)
         hikes.save(hike)
         events.publish(HikeChanged(hike.id, data.organizerId.toString(), clock.now(), HikeStatus.OPEN))

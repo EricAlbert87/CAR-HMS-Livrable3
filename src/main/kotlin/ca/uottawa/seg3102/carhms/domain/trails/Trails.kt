@@ -10,7 +10,9 @@ data class Trail(
     val difficulty: TrailDifficulty,
     val hikingAllowed: Boolean,
     val season: TrailSeason,
-    val meetingPoint: String
+    val meetingPoint: String,
+    val lat: Double? = null, val lon: Double? = null,
+    val geojson: String? = null
 ) {
     // Règle illustrative : à adapter à la disponibilité exacte publiée par la CCN.
     fun availableAt(date: LocalDate): Boolean = when (season) {

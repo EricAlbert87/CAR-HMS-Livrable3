@@ -1,0 +1,125 @@
+<header class="topbar">
+ <div class="shell nav">
+  <button class="brand" (click)="tab='catalogue'" aria-label="Accueil Cairn"><span class="logo">▲</span><span>CAIRN <small>RANDONNÉES</small></span></button>
+  <nav aria-label="Navigation principale">
+    <button [class.active]="tab==='catalogue'" (click)="tab='catalogue'">Découvrir</button>
+    <button *ngIf="user" [class.active]="tab==='inscriptions'" (click)="tab='inscriptions'">Mes inscriptions</button>
+    <button *ngIf="isOrganizer" [class.active]="tab==='organiser'" (click)="tab='organiser'">Organiser</button>
+    <button *ngIf="isAdmin" [class.active]="tab==='administration'" (click)="tab='administration'">Administration</button>
+    <button *ngIf="user" [class.active]="tab==='profil'" (click)="tab='profil'">Mon profil</button>
+  </nav>
+  <div class="account"><span *ngIf="user" class="who">{{user.name}}</span><button class="btn ghost" *ngIf="user" (click)="logout()">Déconnexion</button>
+  <button class="btn light" *ngIf="!user" (click)="authMode='login'; tab='profil'">Connexion</button></div>
+ </div>
+</header>
+<main class="shell">
+ <section class="hero" *ngIf="tab==='catalogue'">
+  <div><p class="eyebrow">CLUB DE RANDONNÉE · OTTAWA–GATINEAU</p><h1>La nature est<br/><em>notre point de rencontre.</em></h1>
+  <p>Explorez les sentiers, trouvez une randonnée adaptée à votre niveau et partagez l'aventure.</p>
+  <div class="hero-actions"><button class="btn primary" (click)="tab='catalogue'">Voir les randonnées ↓</button>
+  <span class="pill">Données CCN · cartographie interactive</span></div></div>
+  <div class="hero-art"><div class="sun"></div><div class="mountain back"></div><div class="mountain front"></div><span class="art-caption">DES SENTIERS, DES RENCONTRES.</span></div>
+ </section>
+ <div *ngIf="notice" class="alert success" role="status">{{notice}} <button (click)="notice=''" aria-label="Fermer">×</button></div>
+ <div *ngIf="error" class="alert danger" role="alert">{{error}} <button (click)="error=''" aria-label="Fermer">×</button></div>
+
+ <section *ngIf="tab==='catalogue'" id="catalogue" class="section">
+  <div class="section-heading"><div><p class="eyebrow dark">LES PROCHAINES SORTIES</p><h2>Randonnées à découvrir</h2></div><span class="count">{{filteredHikes.length}} randonnée(s)</span></div>
+  <div class="filters card"><label>Rechercher <input [(ngModel)]="filter" placeholder="Nom du sentier ou de la randonnée" /></label>
+   <label>Difficulté <select [(ngModel)]="difficulty"><option value="">Toutes</option><option value="EASY">Facile</option><option value="MODERATE">Modérée</option><option value="DIFFICULT">Difficile</option><option value="VERY_DIFFICULT">Très difficile</option></select></label>
+   <label>Date <input type="date" [(ngModel)]="date" /></label><button class="btn ghost" (click)="filter='';date='';difficulty=''">Effacer</button></div>
+  <p *ngIf="!trails.length" class="note">Aucun sentier dans le catalogue local. Un administrateur peut importer les segments officiels de la CCN.</p>
+  <div class="hike-grid"><article class="card hike-card" *ngFor="let h of filteredHikes">
+   <div class="hike-thumb"><span class="thumb-icon">↟</span><span class="tag">{{difficultyLabel(h.difficulty)}}</span></div>
+   <div class="hike-inner"><div class="meta"><span>{{h.startsAt | date:'dd MMM yyyy, HH:mm'}}</span><span class="status" [class.full]="h.status==='FULL'">{{labelStatus(h.status)}}</span></div>
+   <h3>{{h.title}}</h3><p class="muted">{{h.trailName}} · Guide : {{h.organizerName}}</p><p class="desc">{{h.description}}</p>
+   <div class="card-bottom"><span><strong>{{h.places}}</strong> place(s) restante(s)</span><button class="btn outline" (click)="selected=h">Détails & carte →</button></div></div></article></div>
+  <p *ngIf="!filteredHikes.length" class="empty">Aucune randonnée correspondante. Modifiez les filtres ou revenez plus tard.</p>
+  <div *ngIf="selected" class="card detail"><div class="section-heading"><div><p class="eyebrow dark">FICHE RANDONNÉE</p><h2>{{selected.title}}</h2></div><button class="btn ghost" (click)="selected=null">Fermer ×</button></div>
+    <div class="two-cols"><div><p><b>Sentier :</b> {{selected.trailName}} · {{difficultyLabel(selected.difficulty)}}</p>
+     <p><b>Départ :</b> {{selected.startsAt | date:'dd/MM/yyyy HH:mm'}} · <b>Durée :</b> {{selected.durationMinutes}} min</p>
+     <p><b>Places :</b> {{selected.places}} / {{selected.capacity}} · <b>Guide :</b> {{selected.organizerName}}</p>
+     <p><b>Point de rencontre :</b> {{selected.meetingLat}}, {{selected.meetingLon}}</p>
+     <p *ngIf="selectedTrail?.id?.startsWith('DEMO')" class="note">Attention : parcours synthétique pour la démonstration, non issu de la CCN.</p>
+     <button *ngIf="user && selected.status!=='CANCELLED'" class="btn primary" [disabled]="busy" (click)="signUp(selected)">{{selected.status==='FULL'?'Rejoindre la liste d’attente':'S’inscrire à la randonnée'}}</button>
+     <p *ngIf="!user">Connectez-vous pour vous inscrire.</p>
+     </div><app-trail-map [geometry]="selectedTrail?.geometry||null" [lat]="selected.meetingLat" [lon]="selected.meetingLon" /></div>
+  </div>
+ </section>
+
+ <section *ngIf="tab==='profil' && !user" class="auth-layout section"><div class="card auth-card"><p class="eyebrow dark">BIENVENUE AU CAIRN</p><h2>{{authMode==='login'?'Se connecter':'Créer mon compte'}}</h2>
+  <div class="segmented"><button [class.selected]="authMode==='login'" (click)="authMode='login'">Connexion</button><button [class.selected]="authMode==='register'" (click)="authMode='register'">Inscription</button></div>
+  <form *ngIf="authMode==='login'" (ngSubmit)="login()"><label>Courriel <input name="email" type="email" required [(ngModel)]="loginEmail" /></label>
+   <label>Mot de passe <input name="password" type="password" required [(ngModel)]="loginPassword" /></label><button class="btn primary wide" [disabled]="busy">Connexion</button></form>
+  <form *ngIf="authMode==='register'" (ngSubmit)="register()" class="form-grid">
+   <label>Code d'invitation<input name="invite" required [(ngModel)]="registration.invitationCode" /></label>
+   <label>Courriel<input name="email" type="email" required [(ngModel)]="registration.email" /></label>
+   <label>Mot de passe (8 caractères minimum)<input name="pw" type="password" required minlength="8" [(ngModel)]="registration.password" /></label>
+   <label>Nom complet<input name="full" required [(ngModel)]="registration.fullName" /></label>
+   <label>Téléphone<input name="tel" required [(ngModel)]="registration.telephone" /></label>
+   <label>Adresse<input name="addr" required [(ngModel)]="registration.address" /></label>
+   <label>Date de naissance<input name="birth" type="date" required [(ngModel)]="registration.birthDate" /></label>
+   <label>Nom du contact d'urgence<input name="contact" required [(ngModel)]="registration.emergencyContactName" /></label>
+   <label>Téléphone d'urgence<input name="ctel" required [(ngModel)]="registration.emergencyContactPhone" /></label>
+   <label>Niveau<select name="level" [(ngModel)]="registration.skillLevel"><option value="BEGINNER">Débutant</option><option value="INTERMEDIATE">Intermédiaire</option><option value="ADVANCED">Avancé</option><option value="EXPERT">Expert</option></select></label>
+   <label>Nom du tuteur (si mineur)<input name="guardian" [(ngModel)]="registration.guardianName" /></label>
+   <label class="check"><input type="checkbox" name="guardianWaiver" [(ngModel)]="registration.guardianAcceptedWaiver" /> Consentement du tuteur si mineur</label>
+   <label class="check span2"><input type="checkbox" name="waiver" required [(ngModel)]="registration.waiverAccepted" /> J'accepte la décharge de responsabilité.</label>
+   <button class="btn primary wide span2" [disabled]="busy">Créer mon compte</button>
+  </form>
+ </div><div class="auth-aside"><span class="big-icon">✦</span><h2>Chaque sentier commence par une rencontre.</h2><p>Rejoignez les sorties du club grâce à votre invitation.</p></div></section>
+
+ <section *ngIf="tab==='inscriptions' && user" class="section"><p class="eyebrow dark">ESPACE RANDONNEUR</p><h2>Mes inscriptions</h2>
+  <div class="card table-wrap"><table><thead><tr><th>Randonnée</th><th>Date</th><th>Statut</th><th>Position</th><th>Action</th></tr></thead>
+   <tbody><tr *ngFor="let r of own"><td>{{r.hikeTitle}}</td><td>{{r.startsAt | date:'dd/MM/yyyy HH:mm'}}</td><td><span class="status">{{labelStatus(r.status)}}</span></td><td>{{r.waitPosition||'—'}}</td>
+    <td><button class="btn textbutton" *ngIf="r.status!=='CANCELLED'" [disabled]="busy" (click)="cancelRegistration(r)">Annuler mon inscription</button></td></tr></tbody></table>
+    <p *ngIf="!own.length" class="empty">Vous n'avez aucune inscription. Explorez le catalogue !</p></div></section>
+
+ <section *ngIf="tab==='profil' && user && profile" class="section"><p class="eyebrow dark">MON COMPTE</p><h2>Mes informations</h2>
+  <form class="card form-grid profile-form" (ngSubmit)="saveProfile()"><label>Courriel (identifiant)<input disabled [value]="profile.email" /></label><label>Nom complet<input name="full" required [(ngModel)]="profile.fullName" /></label>
+   <label>Téléphone<input name="tel" required [(ngModel)]="profile.telephone" /></label><label>Adresse<input name="addr" required [(ngModel)]="profile.address" /></label>
+   <label>Contact d'urgence<input name="em" required [(ngModel)]="profile.emergencyContactName" /></label><label>Téléphone d'urgence<input name="emphone" required [(ngModel)]="profile.emergencyContactPhone" /></label>
+   <label>Niveau<select name="level" [(ngModel)]="profile.skillLevel"><option value="BEGINNER">Débutant</option><option value="INTERMEDIATE">Intermédiaire</option><option value="ADVANCED">Avancé</option><option value="EXPERT">Expert</option></select></label>
+   <label>Adhésion<input [value]="labelStatus(profile.membership)" disabled /></label><button class="btn primary span2" [disabled]="busy">Enregistrer mon profil</button></form></section>
+
+ <section *ngIf="tab==='organiser' && isOrganizer" class="section"><p class="eyebrow dark">ESPACE ORGANISATEUR</p><h2>Préparer une randonnée</h2>
+  <div class="card two-cols form-pad"><form class="form-grid" (ngSubmit)="createHike()">
+    <label class="span2">Titre de la randonnée<input name="title" required [(ngModel)]="newHike.title" /></label>
+    <label class="span2">Description<textarea name="desc" rows="3" required [(ngModel)]="newHike.description"></textarea></label>
+    <label class="span2">Sentier officiel CCN<select name="trail" required [(ngModel)]="newHike.trailId" (change)="onChooseTrail()"><option *ngFor="let t of trails" [value]="t.id">{{t.name}} — {{difficultyLabel(t.difficulty)}} {{t.id.startsWith('DEMO')?'[DÉMO]':''}}</option></select></label>
+    <label>Date et heure<input type="datetime-local" name="start" required [(ngModel)]="newHike.startAt" /></label>
+    <label>Limite des inscriptions<input type="datetime-local" name="deadline" required [(ngModel)]="newHike.deadline" /></label>
+    <label>Durée (minutes)<input type="number" name="duration" required min="1" [(ngModel)]="newHike.durationMinutes" /></label>
+    <label>Capacité<input type="number" name="capacity" required min="1" [(ngModel)]="newHike.capacity" /></label>
+    <p class="note span2">Point de rencontre : cliquez sur la carte pour définir l'endroit exact.<br/>{{newHike.meetingLat||'—'}}, {{newHike.meetingLon||'—'}}</p>
+    <button class="btn primary span2" [disabled]="busy">Créer la randonnée →</button>
+   </form><div><h3>Choisir le point de rencontre</h3><app-trail-map [geometry]="trail?.geometry||null" [lat]="newHike.meetingLat" [lon]="newHike.meetingLon" [picking]="true" (pointSelected)="onMapPoint($event)" />
+   <p class="muted">Le tracé du segment est issu du catalogue local de la CCN lorsqu'il est disponible.</p></div></div>
+  <div class="section-heading separate"><h2>Mes randonnées organisées</h2></div><div class="card table-wrap"><table><thead><tr><th>Titre</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead><tbody>
+   <tr *ngFor="let h of ownHikes"><td>{{h.title}}</td><td>{{h.startsAt | date:'dd/MM/yyyy HH:mm'}}</td><td>{{labelStatus(h.status)}}</td>
+   <td><button class="btn textbutton" *ngIf="h.status!=='CANCELLED'&&h.status!=='COMPLETED'" (click)="cancelHike(h)">Annuler la randonnée</button></td></tr></tbody></table></div>
+ </section>
+
+ <section *ngIf="tab==='administration' && isAdmin" class="section"><p class="eyebrow dark">PILOTAGE DU CLUB</p><h2>Administration</h2>
+  <div class="admin-grid"><div class="card admin-tile"><h3>Sentiers CCN</h3><p>Actualiser la copie locale des segments officiels.</p><button class="btn primary" [disabled]="busy" (click)="synchronize()">Synchroniser la CCN</button></div>
+   <div class="card admin-tile"><h3>Fermeture automatique</h3><p>Fermer les randonnées dont la date limite est dépassée.</p><button class="btn outline" [disabled]="busy" (click)="closeJob()">Déclencher maintenant</button></div>
+   <div class="card admin-tile"><h3>Rappels de randonnée</h3><p>Émettre les rappels pour les randonnées de demain.</p><button class="btn outline" [disabled]="busy" (click)="reminderJob()">Envoyer les rappels</button></div>
+   <div class="card admin-tile"><h3>Panne météo</h3><p>Tester l'envoi des rappels sans prévisions.</p><button class="btn" [class.warn]="weatherDown" [class.outline]="!weatherDown" [disabled]="busy" (click)="toggleWeather()">{{weatherDown?'Réactiver la météo':'Simuler une panne'}}</button></div>
+  </div>
+  <h3 class="separate">Gestion des membres</h3><div class="card table-wrap"><table><thead><tr><th>Nom</th><th>Courriel</th><th>Adhésion</th><th>Certification</th><th>Actions</th></tr></thead><tbody>
+  <tr *ngFor="let m of adminMembers"><td>{{m.fullName}}</td><td>{{m.email}}</td><td><select [(ngModel)]="m.membership"><option value="ACTIVE">Active</option><option value="EXPIRED">Expirée</option><option value="SUSPENDED">Suspendue</option></select></td>
+  <td>{{m.certificateNumber||'Non certifié'}}</td><td><button class="btn textbutton" (click)="membership(m)">Enregistrer</button><button *ngIf="!m.certificateNumber" class="btn textbutton" (click)="approve(m)">Approuver guide</button></td></tr></tbody></table></div>
+  <div class="admin-grid separate"><div class="card admin-tile"><h3>Créer un code d'invitation</h3><input [(ngModel)]="newInvitation" /><button class="btn primary" [disabled]="busy" (click)="addInvitation()">Ajouter le code</button></div>
+   <div class="card admin-tile"><h3>Rapport d'utilisation</h3><label>Sentier<select [(ngModel)]="reportTrail"><option *ngFor="let t of trails" [value]="t.id">{{t.name}}</option></select></label>
+    <label>Du<input type="date" [(ngModel)]="reportStart" /></label><label>Au<input type="date" [(ngModel)]="reportEnd" /></label>
+    <button class="btn primary" (click)="getReport()">Générer le rapport</button>
+    <div class="report" *ngIf="report"><b>{{report.hikes}}</b> randonnées · <b>{{report.confirmedRegistrations}}</b> inscriptions confirmées · <b>{{report.cancelledHikes}}</b> annulations</div></div>
+  </div>
+  <div class="card admin-tile separate"><div class="section-heading"><h3>Courriels en attente ou envoyés</h3><button class="btn outline" (click)="loadOutbox()">Rafraîchir</button></div>
+   <p class="muted">Pour lire les courriels reçus dans Mailpit : <a href="http://localhost:8025" target="_blank" rel="noopener">localhost:8025</a>.</p>
+   <div class="table-wrap"><table><thead><tr><th>Destinataire</th><th>Objet</th><th>Envois</th><th>État</th></tr></thead>
+    <tbody><tr *ngFor="let row of outbox"><td>{{row.recipient}}</td><td>{{row.subject}}</td><td>{{row.attempts}}</td><td>{{row.sentAt?'Envoyé':'En attente'}}</td></tr></tbody></table></div>
+  </div>
+ </section>
+</main>
+<footer class="footer"><div class="shell"><b>▲ CAIRN</b><span>Club de randonnée · Projet universitaire SEG 3502</span><span>Sources cartographiques : CCN / OpenStreetMap</span></div></footer>

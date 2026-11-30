@@ -1,0 +1,15 @@
+@startuml
+title Storyboard — Connexion
+start
+:Page « Découvrir » (publique);
+:Cliquer « Connexion »;
+:Saisir le courriel et le mot de passe;
+:Envoyer POST /api/auth/login avec CSRF;
+if (Identifiants valides ?) then (Oui)
+  :Établir une session HttpOnly;
+  :Afficher l'accueil et les onglets autorisés;
+else (Non)
+  :Afficher une erreur, rester sur Connexion;
+endif
+stop
+@enduml

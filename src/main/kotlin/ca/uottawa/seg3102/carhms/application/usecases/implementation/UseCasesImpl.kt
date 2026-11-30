@@ -12,6 +12,7 @@ import ca.uottawa.seg3102.carhms.domain.notifications.*
 import ca.uottawa.seg3102.carhms.domain.registrations.*
 import ca.uottawa.seg3102.carhms.domain.trails.*
 import java.util.UUID
+import org.springframework.transaction.annotation.Transactional
 
 class BrowseHikesImpl(
     private val hikes: HikeFacade, private val trails: TrailFacade,
@@ -38,6 +39,7 @@ class BrowseHikesImpl(
 }
 
 class RegisterHikerImpl(private val members: MemberFacade, private val credentials: CredentialService) : RegisterHiker {
+    @Transactional
     override fun register(query: RegisterHikerQuery): UUID {
         ensure(query.password.length >= 8, "Mot de passe trop court")
         val id = members.register(
@@ -53,6 +55,7 @@ class SignUpForHikeImpl(
     private val registrations: RegistrationFacade, private val members: MemberFacade,
     private val email: EmailService, private val notifications: NotificationFacade
 ) : SignUpForHike {
+    @Transactional
     override fun signUp(query: SignUpForHikeQuery): RegistrationResultDto {
         val enrollment = registrations.signUp(query.hikerId, query.hikeId)
         val message = EmailMessage(members.get(query.hikerId).email, "Inscription à une randonnée",
@@ -68,6 +71,7 @@ class CancelSignUpImpl(
     private val registrations: RegistrationFacade, private val members: MemberFacade,
     private val email: EmailService, private val notifications: NotificationFacade
 ) : CancelSignUp {
+    @Transactional
     override fun cancel(query: CancelSignUpQuery) {
         val outcome = registrations.cancel(query.hikerId, query.registrationId)
         outcome.promoted?.let { promoted ->
@@ -124,7 +128,7 @@ class SendHikeReminderImpl(
 class CreateHikeImpl(private val hikes: HikeFacade) : CreateHike {
     override fun create(query: CreateHikeQuery): UUID = hikes.create(
         NewHike(query.organizerId, query.title, query.description, query.trailId,
-            query.startAt, query.plannedDurationMinutes, query.registrationDeadline, query.capacity))
+            query.startAt, query.plannedDurationMinutes, query.registrationDeadline, query.capacity, query.meetingLat, query.meetingLon))
 }
 
 class CancelHikeImpl(
@@ -132,6 +136,7 @@ class CancelHikeImpl(
     private val members: MemberFacade, private val email: EmailService,
     private val notifications: NotificationFacade
 ) : CancelHike {
+    @Transactional
     override fun cancel(query: CancelHikeQuery) {
         hikes.cancel(query.hikeId, query.actorId, query.reason)
         val affected = registrations.forHike(query.hikeId).filter { it.status != RegistrationStatus.CANCELLED }

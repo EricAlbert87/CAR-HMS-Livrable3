@@ -1,0 +1,11 @@
+@startuml
+title Storyboard — Déconnexion
+start
+:Utilisateur authentifié;
+:Cliquer « Déconnexion »;
+:POST /api/auth/logout;
+:Invalider la session serveur;
+:Effacer le profil affiché;
+:Retourner à la consultation publique;
+stop
+@enduml

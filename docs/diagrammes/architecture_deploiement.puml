@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+title Déploiement CAR-HMS — Docker Compose
+skinparam shadowing false
+skinparam componentStyle rectangle
+node "Mac / ordinateur local" {
+  actor "Utilisateur\nNavigateur" as Browser
+  frame "Docker Compose" {
+    node "frontend : nginx:80\nAngular (SPA)" as FRONT
+    node "backend : Spring Boot:8080\nKotlin / API REST / CSRF / Sessions" as BACK
+    database "db : PostgreSQL:5432\nMigrations Flyway" as DB
+    node "mailpit : SMTP:1025\nInterface:8025" as MAIL
+  }
+}
+cloud "CCN ArcGIS REST\nCatalogue des sentiers" as NCC
+cloud "Open-Meteo\nPrévisions" as WEATHER
+cloud "OpenStreetMap\nTuiles" as MAP
+Browser --> FRONT : HTTP :4200
+FRONT --> BACK : reverse proxy /api
+BACK --> DB : JDBC
+BACK --> MAIL : SMTP (file d'attente)
+BACK ..> NCC : HTTPS + repli local
+BACK ..> WEATHER : HTTPS + panne tolérée
+Browser ..> MAP : tuiles cartographiques
+@enduml

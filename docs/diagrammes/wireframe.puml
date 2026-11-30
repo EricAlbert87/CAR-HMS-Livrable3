@@ -1,0 +1,22 @@
+@startsalt
+{+
+  {T CAIRN — Tableau de bord des randonnées}
+  [Découvrir] [Mes inscriptions] [Organiser] [Administration] [Mon profil] [Déconnexion]
+  .
+  {^ "La nature est notre point de rencontre" }
+  .
+  {+ Rechercher : "                 " | Difficulté : ^Toutes^ | Date : "   " }
+  .
+  {+
+    {# Carte randonnée 1 | Carte randonnée 2 | Carte randonnée 3}
+    {# Nom du sentier | Nom du sentier | Nom du sentier}
+    {# [Détails & carte] | [Détails & carte] | [Détails & carte]}
+  }
+  .
+  {T Fiche randonnée ouverte}
+  {+
+    {# Date / capacité / organisateur | Carte : tracé CCN + point de rencontre }
+    {# [S'inscrire] / [Liste d'attente] | (zone de carte interactive) }
+  }
+}
+@endsalt

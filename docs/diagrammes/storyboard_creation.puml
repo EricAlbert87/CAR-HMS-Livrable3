@@ -1,0 +1,19 @@
+@startuml
+title Storyboard — Créer une randonnée
+start
+:Connexion comme organisateur;
+:Onglet « Organiser »;
+:Sélectionner un sentier CCN;
+:Visualiser le tracé sur la carte;
+:Cliquer sur le point de rencontre;
+:Saisir titre, description, date, durée, limite et capacité;
+:Envoyer POST /api/hikes;
+if (Certification / niveau / saison / dates valides ?) then (Oui)
+  :Enregistrer la randonnée en base;
+  :Afficher la nouvelle randonnée dans le catalogue;
+else (Non)
+  :Afficher le motif de refus;
+  :Corriger le formulaire;
+endif
+stop
+@enduml
