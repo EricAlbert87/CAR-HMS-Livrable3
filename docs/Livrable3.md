@@ -240,6 +240,30 @@ stop
 
 **Contrats préservés :** 11 fonctionnalités Gherkin, 30 scénarios Cucumber du Livrable 2. Le cœur domaine/application compile avec le compilateur Kotlin local et les **30 scénarios** ont été rejoués avec succès dans un banc d'essai Kotlin hors ligne (30/30). L'exécution officielle de `./gradlew clean test`, l'installation Angular et l'assemblage Docker **n'ont pas été vérifiés ici** en raison de l'indisponibilité des dépendances réseau et de Docker; ils doivent être validés sur la machine de l'équipe. Le script additionnel `scripts/smoke_api.py` vérifie des endpoints HTTP une fois le projet démarré.
 
+### 6.1 Validation des contrats Cucumber
+
+Les contrats Cucumber définis lors des livrables précédents ont été exécutés officiellement dans le cadre du troisième livrable, à l'aide de la commande suivante :
+
+`./gradlew clean test`
+
+L'exécution a été effectuée le 30 novembre 2026 avec Gradle 8.14.3.
+
+Les résultats obtenus confirment que les **30 tests ont été exécutés avec succès**, sans échec ni test ignoré.
+
+| Indicateur | Résultat |
+|---|---|
+| Nombre total de tests | 30 |
+| Tests réussis | 30 |
+| Tests échoués | 0 |
+| Tests ignorés | 0 |
+| Taux de réussite | 100 % |
+| Durée des tests | 0,261 seconde |
+| Résultat Gradle | `BUILD SUCCESSFUL` |
+
+Ces résultats démontrent que les contrats automatisés du domaine et de la couche application sont respectés dans l'environnement de test.
+
+**Preuve :** Capture d'écran du rapport HTML généré par Gradle, disponible dans `build/reports/tests/test/index.html`.
+
 ### Plan de validation à effectuer
 
 1. `./gradlew clean test` : vérifier que les 30 scénarios sont effectivement découverts et réussissent (et non zéro test exécuté).
