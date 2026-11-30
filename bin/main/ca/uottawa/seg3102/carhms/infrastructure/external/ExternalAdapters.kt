@@ -3,6 +3,7 @@ package ca.uottawa.seg3102.carhms.infrastructure.external
 import ca.uottawa.seg3102.carhms.application.services.*
 import ca.uottawa.seg3102.carhms.domain.notifications.*
 import ca.uottawa.seg3102.carhms.domain.trails.*
+import ca.uottawa.seg3102.carhms.infrastructure.persistence.JdbcTrailRepository
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
