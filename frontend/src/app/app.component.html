@@ -42,6 +42,7 @@
      <p><b>Point de rencontre :</b> {{selected.meetingLat}}, {{selected.meetingLon}}</p>
      <p *ngIf="selectedTrail?.id?.startsWith('DEMO')" class="note">Attention : parcours synthétique pour la démonstration, non issu de la CCN.</p>
      <button *ngIf="user && selected.status!=='CANCELLED'" class="btn primary" [disabled]="busy" (click)="signUp(selected)">{{selected.status==='FULL'?'Rejoindre la liste d’attente':'S’inscrire à la randonnée'}}</button>
+     <p *ngIf="selected.eligible != null" class="note">{{selected.eligible ? 'Cette randonnée correspond à votre admissibilité.' : 'Cette randonnée ne correspond pas à votre admissibilité.'}}</p>
      <p *ngIf="!user">Connectez-vous pour vous inscrire.</p>
      </div><app-trail-map [geometry]="selectedTrail?.geometry||null" [lat]="selected.meetingLat" [lon]="selected.meetingLon" /></div>
   </div>
@@ -97,7 +98,7 @@
    <p class="muted">Le tracé du segment est issu du catalogue local de la CCN lorsqu'il est disponible.</p></div></div>
   <div class="section-heading separate"><h2>Mes randonnées organisées</h2></div><div class="card table-wrap"><table><thead><tr><th>Titre</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead><tbody>
    <tr *ngFor="let h of ownHikes"><td>{{h.title}}</td><td>{{h.startsAt | date:'dd/MM/yyyy HH:mm'}}</td><td>{{labelStatus(h.status)}}</td>
-   <td><button class="btn textbutton" *ngIf="h.status!=='CANCELLED'&&h.status!=='COMPLETED'" (click)="cancelHike(h)">Annuler la randonnée</button></td></tr></tbody></table></div>
+   <td><button class="btn textbutton" *ngIf="canCancel(h)" (click)="cancelHike(h)">Annuler la randonnée</button></td></tr></tbody></table></div>
  </section>
 
  <section *ngIf="tab==='administration' && isAdmin" class="section"><p class="eyebrow dark">PILOTAGE DU CLUB</p><h2>Administration</h2>
@@ -108,7 +109,24 @@
   </div>
   <h3 class="separate">Gestion des membres</h3><div class="card table-wrap"><table><thead><tr><th>Nom</th><th>Courriel</th><th>Adhésion</th><th>Certification</th><th>Actions</th></tr></thead><tbody>
   <tr *ngFor="let m of adminMembers"><td>{{m.fullName}}</td><td>{{m.email}}</td><td><select [(ngModel)]="m.membership"><option value="ACTIVE">Active</option><option value="EXPIRED">Expirée</option><option value="SUSPENDED">Suspendue</option></select></td>
-  <td>{{m.certificateNumber||'Non certifié'}}</td><td><button class="btn textbutton" (click)="membership(m)">Enregistrer</button><button *ngIf="!m.certificateNumber" class="btn textbutton" (click)="approve(m)">Approuver guide</button></td></tr></tbody></table></div>
+  <td>{{m.certificateNumber||'Non certifié'}}</td><td><button class="btn textbutton" (click)="membership(m)">Enregistrer</button><button *ngIf="!m.certificateNumber" class="btn textbutton" (click)="openApproval(m)">Approuver guide</button></td></tr></tbody></table></div>
+  <form *ngIf="approval as certificate" class="card form-grid form-pad separate" (ngSubmit)="approve()">
+    <h3 class="span2">Certification de {{certificate.member.fullName}}</h3>
+    <label>Numéro du certificat<input name="certificateNumber" required [(ngModel)]="certificate.certificateNumber" /></label>
+    <label>Difficulté maximale<select name="maximumDifficulty" [(ngModel)]="certificate.maximumDifficulty">
+      <option value="EASY">Facile</option><option value="MODERATE">Modérée</option>
+      <option value="DIFFICULT">Difficile</option><option value="VERY_DIFFICULT">Très difficile</option>
+    </select></label>
+    <label>Date de délivrance<input type="date" name="issueDate" required [(ngModel)]="certificate.issueDate" /></label>
+    <label>Date d'expiration<input type="date" name="expirationDate" required [min]="certificate.issueDate" [(ngModel)]="certificate.expirationDate" /></label>
+    <button type="submit" class="btn primary" [disabled]="busy">Enregistrer la certification</button>
+    <button type="button" class="btn ghost" (click)="approval=null">Fermer le formulaire</button>
+  </form>
+  <h3 class="separate">Gestion des randonnées</h3>
+  <div class="card table-wrap"><table><thead><tr><th>Titre</th><th>Guide</th><th>Statut</th><th>Action</th></tr></thead>
+    <tbody><tr *ngFor="let h of adminHikes"><td>{{h.title}}</td><td>{{h.organizerName}}</td><td>{{labelStatus(h.status)}}</td>
+      <td><button *ngIf="canCancel(h)" class="btn textbutton" [disabled]="busy" (click)="cancelHike(h)">Annuler la randonnée</button></td>
+    </tr></tbody></table></div>
   <div class="admin-grid separate"><div class="card admin-tile"><h3>Créer un code d'invitation</h3><input [(ngModel)]="newInvitation" /><button class="btn primary" [disabled]="busy" (click)="addInvitation()">Ajouter le code</button></div>
    <div class="card admin-tile"><h3>Rapport d'utilisation</h3><label>Sentier<select [(ngModel)]="reportTrail"><option *ngFor="let t of trails" [value]="t.id">{{t.name}}</option></select></label>
     <label>Du<input type="date" [(ngModel)]="reportStart" /></label><label>Au<input type="date" [(ngModel)]="reportEnd" /></label>

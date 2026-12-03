@@ -14,11 +14,15 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.sql.ResultSet
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.util.UUID
+
+private val cairnZone = ZoneId.of("America/Toronto")
 
 private fun ResultSet.oid(key: String): UUID = getObject(key, UUID::class.java)
 private fun ResultSet.date(key: String): LocalDate = getDate(key).toLocalDate()
-private fun ResultSet.odt(key: String): OffsetDateTime = getObject(key, OffsetDateTime::class.java)
+private fun ResultSet.odt(key: String): OffsetDateTime =
+    getObject(key, OffsetDateTime::class.java).atZoneSameInstant(cairnZone).toOffsetDateTime()
 
 @Repository
 class JdbcMemberRepository(private val db: JdbcTemplate) : MemberRepository {
@@ -29,13 +33,14 @@ class JdbcMemberRepository(private val db: JdbcTemplate) : MemberRepository {
         SkillLevel.valueOf(rs.getString("skill_level")), MembershipStatus.valueOf(rs.getString("membership")),
         rs.getString("certificate_number")?.let {
             OrganizerCertificate(it, rs.date("certificate_issued"), rs.date("certificate_expires"), TrailDifficulty.valueOf(rs.getString("certificate_difficulty")))
-        }
+        },
+        rs.getString("guardian_name")?.let { GuardianConsent(it, rs.odt("guardian_accepted_at")) }
     )
     override fun byId(id: UUID): Member? = db.query("SELECT * FROM members WHERE id=?", {rs,_ -> map(rs)}, id).firstOrNull()
     override fun byEmail(email: String): Member? = db.query("SELECT * FROM members WHERE lower(email)=lower(?)", {rs,_ -> map(rs)}, email).firstOrNull()
     override fun save(member: Member) {
-        db.update("""INSERT INTO members(id,email,full_name,telephone,address,birth_date,emergency_name,emergency_phone,skill_level,membership,certificate_number,certificate_issued,certificate_expires,certificate_difficulty)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+        db.update("""INSERT INTO members(id,email,full_name,telephone,address,birth_date,emergency_name,emergency_phone,skill_level,membership,certificate_number,certificate_issued,certificate_expires,certificate_difficulty,guardian_name,guardian_accepted_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
           full_name=excluded.full_name,telephone=excluded.telephone,address=excluded.address,
           emergency_name=excluded.emergency_name,emergency_phone=excluded.emergency_phone,
           skill_level=excluded.skill_level,membership=excluded.membership,
@@ -44,13 +49,13 @@ class JdbcMemberRepository(private val db: JdbcTemplate) : MemberRepository {
             member.id, member.email.lowercase(), member.fullName, member.telephone, member.address, member.birthDate,
             member.emergencyName, member.emergencyPhone, member.skillLevel.name, member.membership.name,
             member.certificate?.number, member.certificate?.issuedAt, member.certificate?.expiresAt,
-            member.certificate?.maximumDifficulty?.name)
+            member.certificate?.maximumDifficulty?.name, member.guardianConsent?.name, member.guardianConsent?.acceptedAt)
     }
 }
 
 @Component
 class UuidMemberFactory : MemberFactory {
-    override fun create(data: NewMember) = Member(UUID.randomUUID(), data.email.lowercase(), data.fullName, data.telephone, data.address, data.birthDate, data.emergencyName, data.emergencyPhone, data.skill)
+    override fun create(data: NewMember) = Member(UUID.randomUUID(), data.email.lowercase(), data.fullName, data.telephone, data.address, data.birthDate, data.emergencyName, data.emergencyPhone, data.skill, guardianConsent = data.guardianConsent)
 }
 
 @Repository
@@ -147,5 +152,5 @@ class JdbcDomainEventPublisher(private val db: JdbcTemplate, private val mapper:
 
 @Component
 class SystemTimeProvider : TimeProvider {
-    override fun now(): OffsetDateTime = OffsetDateTime.now(java.time.ZoneId.of("America/Toronto"))
+    override fun now(): OffsetDateTime = OffsetDateTime.now(cairnZone)
 }

@@ -20,6 +20,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -64,19 +65,24 @@ class OpenMeteoWeather(private val trails: TrailRepository,
                        @Value("\${carhms.weather-url}") private val baseUrl: String) : WeatherService {
     @Volatile var demoOutage: Boolean = false
     private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build()
-    override fun forecast(trailId: String): Forecast? {
+    override fun forecast(trailId: String, hikeDate: LocalDate, meetingLat: Double?, meetingLon: Double?): Forecast? {
         if (demoOutage) return null
         val trail = trails.findById(trailId) ?: return null
-        val lat = trail.lat ?: return null
-        val lon = trail.lon ?: return null
+        val lat = meetingLat ?: trail.lat ?: return null
+        val lon = meetingLon ?: trail.lon ?: return null
         return try {
-            val query = "$baseUrl?latitude=$lat&longitude=$lon&daily=precipitation_sum,snowfall_sum&forecast_days=3&timezone=America%2FToronto"
+            val query = "$baseUrl?latitude=$lat&longitude=$lon&daily=rain_sum,snowfall_sum&forecast_days=3&timezone=America%2FToronto"
             val request = HttpRequest.newBuilder(URI.create(query)).timeout(Duration.ofSeconds(5)).GET().build()
             val response = client.send(request,HttpResponse.BodyHandlers.ofString())
             if (response.statusCode()!=200) return null
             val daily = mapper.readTree(response.body()).path("daily")
-            Forecast(daily.path("precipitation_sum").path(1).asDouble() > 0.1,
-                     daily.path("snowfall_sum").path(1).asDouble() > 0.1)
+            val dates = daily.path("time")
+            val index = (0 until dates.size()).firstOrNull { dates.path(it).asText() == hikeDate.toString() }
+                ?: return null
+            val rain = daily.path("rain_sum").path(index)
+            val snow = daily.path("snowfall_sum").path(index)
+            if (!rain.isNumber || !snow.isNumber) return null
+            Forecast(rain.asDouble() > 0.1, snow.asDouble() > 0.1)
         } catch (_:Exception) { null }
     }
 }

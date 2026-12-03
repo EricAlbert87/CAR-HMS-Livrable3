@@ -50,11 +50,11 @@ class ApplicationQueries(private val hikes:HikeFacade,private val registrations:
             hike.meetingLon?:trail.lon,hike.cancellationReason,eligible)
     }
     fun browse(viewer:UUID?,includeAll:Boolean=false):List<HikeView> = hikes.all().filter { h ->
-        includeAll || ((h.status==HikeStatus.OPEN||h.status==HikeStatus.FULL) && h.startAt.isAfter(clock.now()))
+        includeAll || h.isPubliclyAvailable(clock.now())
     }.map { view(it,viewer) }
     fun one(id:UUID, viewer:UUID?, includeAll:Boolean=false):HikeView {
         val hike=hikes.get(id)
-        if (!includeAll && hike.status!=HikeStatus.OPEN && hike.status!=HikeStatus.FULL)
+        if (!includeAll && !hike.isPubliclyAvailable(clock.now()))
             throw IllegalArgumentException("Randonnée non publique")
         return view(hike,viewer)
     }

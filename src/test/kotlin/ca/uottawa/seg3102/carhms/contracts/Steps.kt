@@ -56,6 +56,11 @@ class Steps {
                 w.hikes[UUID(0, 53)] = currentHike().copy(id = UUID(0, 53), trailId = "B", startAt = w.time.plusDays(9))
             }
             "une randonnée complète dont la date limite d'inscription n'est pas atteinte" -> w.full()
+            "une randonnée complète dont la date limite d'inscription est atteinte" -> {
+                w.full()
+                w.time = currentHike().deadline
+            }
+            "la randonnée complète n'est pas présentée" -> check(found.none { it.id == w.hikeId })
             "un visiteur parcourt les randonnées sans filtre" -> found = w.browse.browse(BrowseHikesQuery())
             "un visiteur demande le sentier « Sentier A », une date et la difficulté « FACILE »" ->
                 found = w.browse.browse(BrowseHikesQuery("Sentier A", currentHike().startAt.toLocalDate(), TrailDifficulty.EASY))
@@ -80,6 +85,15 @@ class Steps {
             "le membre soumet ses données sans consentement du tuteur légal" -> attempt {
                 w.register.register(registrationQuery().copy(birthDate = LocalDate.of(2012, 1, 1), guardianName = null, guardianAcceptedWaiver = false))
             }
+            "le membre soumet le nom et le consentement du tuteur légal" -> attempt {
+                resultId = w.register.register(registrationQuery().copy(
+                    birthDate = LocalDate.of(2012, 1, 1),
+                    guardianName = "Camille Tuteur",
+                    guardianAcceptedWaiver = true
+                ))
+            }
+            "le nom du tuteur légal et son acceptation sont enregistrés" ->
+                check(w.members[resultId]?.guardianConsent == GuardianConsent("Camille Tuteur", w.time))
             "un membre tente de s'enregistrer" -> attempt { w.register.register(registrationQuery()) }
             "un compte de randonneur est créé avec une adhésion active" -> {
                 requireSuccess(); check(resultId != null && w.members[resultId]?.membership == MembershipStatus.ACTIVE)
@@ -240,7 +254,10 @@ class Steps {
                 requireSuccess(); check(w.emails.size == 2)
                 check(w.emails.all { it.body.contains("Sentier A") && it.body.contains("Stationnement A") })
             }
-            "le message contient un avertissement météorologique" -> check(w.emails.all { it.body.contains("pluie ou neige") })
+            "le message contient un avertissement météorologique" -> {
+                check(w.forecastDate == currentHike().startAt.toLocalDate())
+                check(w.emails.all { it.body.contains("pluie ou neige") })
+            }
             "aucun inscrit uniquement en attente ne reçoit ce rappel" ->
                 check(w.emails.none { it.recipient == w.members[w.thirdHiker]!!.email })
             "le rappel est envoyé sans avertissement météorologique" -> {
@@ -272,6 +289,15 @@ class Steps {
             }
             "un identifiant unique est attribué à la randonnée" -> { requireSuccess(); check(resultId != null && w.hikes.containsKey(resultId)) }
             "son statut initial est « OUVERTE »" -> check(w.hikes[resultId]?.status == HikeStatus.OPEN)
+            "l'organisateur soumet une randonnée avec un point de rencontre sur la carte" -> attempt {
+                lastQuery = createQuery().copy(meetingLat = 45.468, meetingLon = -75.767)
+                resultId = w.create.create(lastQuery!!)
+            }
+            "les coordonnées du point de rencontre sont enregistrées" -> {
+                requireSuccess()
+                val hike = w.hikes.getValue(checkNotNull(resultId))
+                check(hike.meetingLat == 45.468 && hike.meetingLon == -75.767)
+            }
             "son créateur est enregistré" -> check(w.hikes[resultId]?.organizerId == w.organizer)
             "aucune randonnée n'est créée", "la création est refusée" -> {
                 requireFailure(); check(w.hikes.size == 1 && resultId == null)

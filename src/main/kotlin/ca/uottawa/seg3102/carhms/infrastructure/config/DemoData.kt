@@ -33,6 +33,7 @@ class DemoData(
     private fun id(value:String) = UUID.nameUUIDFromBytes(value.toByteArray(StandardCharsets.UTF_8))
     @EventListener(ApplicationReadyEvent::class)
     fun load() {
+        if (syncOnStart) ncc.sync(300)
         if (!demo) return
         require(password.length>=12 && password!="password") { "DEMO_PASSWORD doit contenir au moins 12 caractères" }
         db.update("INSERT INTO invitation_codes(code) VALUES (?) ON CONFLICT DO NOTHING",code)
@@ -40,7 +41,6 @@ class DemoData(
         seedMember("organizer","organisateur@cairn.local","Guide Démo",setOf(Role.ORGANIZER,Role.HIKER),SkillLevel.EXPERT)
         seedMember("hiker","randonneur@cairn.local","Randonneur Démo",setOf(Role.HIKER),SkillLevel.INTERMEDIATE)
         seedMember("waiter","attente@cairn.local","Membre Attente",setOf(Role.HIKER),SkillLevel.BEGINNER)
-        if(syncOnStart) ncc.sync(300)
         if(fallback) seedFallbackTrails()
         seedHikes()
     }
