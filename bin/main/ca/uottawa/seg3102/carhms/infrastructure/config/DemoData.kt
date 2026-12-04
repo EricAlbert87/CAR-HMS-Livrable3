@@ -43,6 +43,7 @@ class DemoData(
         if(syncOnStart) ncc.sync(300)
         if(fallback) seedFallbackTrails()
         seedHikes()
+        seedHikesPourCorrecteur()
     }
     private fun seedMember(key:String,email:String,name:String,roles:Set<Role>,skill:SkillLevel) {
         val userId=id(key)
@@ -81,5 +82,77 @@ class DemoData(
         saveHike("closable-hike","Randonnée à fermer (simulation)",4,now.minusMinutes(15),HikeStatus.OPEN,start.plusHours(2))
         db.update("""INSERT INTO registrations(id,hiker_id,hike_id,registered_at,status) VALUES(?,?,?,?,?)
                 ON CONFLICT DO NOTHING""".trimIndent(),id("confirmed-demo"),organizer,id("full-hike"),now.minusMinutes(25),RegistrationStatus.CONFIRMED.name)
+    }
+
+    private fun seedHikesPourCorrecteur() {
+        val trail = trails.findById("DEMO-01")
+            ?: trails.findAll().firstOrNull {
+                it.hikingAllowed && it.season == TrailSeason.YEAR_ROUND
+            }
+            ?: return
+
+        val organizer = id("organizer")
+        val zone = ZoneId.of("America/Toronto")
+
+        fun ajouter(
+            cle: String,
+            titre: String,
+            date: LocalDate,
+            capacite: Int
+        ) {
+            val depart = date.atTime(14, 0)
+                .atZone(zone).toOffsetDateTime()
+
+            val limite = date.minusDays(7).atTime(18, 0)
+                .atZone(zone).toOffsetDateTime()
+
+            if (!limite.isAfter(OffsetDateTime.now(zone))) return
+
+            db.update(
+                """
+                INSERT INTO hikes(
+                    id, organizer_id, title, description,
+                    trail_id, starts_at, duration_minutes,
+                    deadline, capacity, status,
+                    meeting_lat, meeting_lon
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO NOTHING
+                """.trimIndent(),
+                id(cle),
+                organizer,
+                titre,
+                "Randonnée de démonstration pour le correcteur SEG 3502.",
+                trail.id,
+                depart,
+                120,
+                limite,
+                capacite,
+                HikeStatus.OPEN.name,
+                trail.lat,
+                trail.lon
+            )
+        }
+
+        ajouter(
+            "ta-mai-2027",
+            "Démonstration TA - Printemps",
+            LocalDate.of(2027, 5, 15),
+            12
+        )
+
+        ajouter(
+            "ta-juin-2027",
+            "Démonstration TA - Été",
+            LocalDate.of(2027, 6, 15),
+            15
+        )
+
+        ajouter(
+            "ta-septembre-2027",
+            "Démonstration TA - Automne",
+            LocalDate.of(2027, 9, 15),
+            20
+        )
     }
 }
