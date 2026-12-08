@@ -2,19 +2,14 @@ package ca.uottawa.seg3102.carhms.infrastructure.web
 
 import ca.uottawa.seg3102.carhms.application.dtos.queries.*
 import ca.uottawa.seg3102.carhms.application.queries.ApplicationQueries
-import ca.uottawa.seg3102.carhms.application.queries.HikeScheduling
 import ca.uottawa.seg3102.carhms.application.usecases.*
 import ca.uottawa.seg3102.carhms.domain.members.MembershipStatus
 import ca.uottawa.seg3102.carhms.domain.members.SkillLevel
 import ca.uottawa.seg3102.carhms.domain.trails.TrailDifficulty
 import ca.uottawa.seg3102.carhms.infrastructure.auth.CurrentActor
-import ca.uottawa.seg3102.carhms.infrastructure.external.NccCatalogSync
-import ca.uottawa.seg3102.carhms.infrastructure.external.OpenMeteoWeather
 import org.springframework.http.HttpStatus
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.*
-import org.springframework.web.server.ResponseStatusException
 import org.springframework.dao.DataIntegrityViolationException
 import java.time.LocalDate
 import java.util.UUID
@@ -28,8 +23,8 @@ class PublicAndMemberController(
     private val create: CreateHike,private val cancelHike: CancelHike
 ) {
     @GetMapping("/trails") fun trails() = queries.trailList()
-    @GetMapping("/hikes") fun hikes() = queries.browse(null)
-    @GetMapping("/hikes/{id}") fun hike(@PathVariable id:UUID) = queries.one(id,null)
+    @GetMapping("/hikes") fun hikes() = queries.browse(actor.idOrNull())
+    @GetMapping("/hikes/{id}") fun hike(@PathVariable id:UUID) = queries.one(id,actor.idOrNull())
     @PostMapping("/hikers/register") fun register(@RequestBody data:RegisterHikerQuery) = mapOf("id" to register.register(data))
     @GetMapping("/hikers/me") fun myProfile() = queries.profile(actor.id())
     @PutMapping("/hikers/me") fun editProfile(@RequestBody body:UpdateOwnProfile) {

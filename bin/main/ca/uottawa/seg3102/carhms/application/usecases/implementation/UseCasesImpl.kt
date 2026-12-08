@@ -16,11 +16,12 @@ import org.springframework.transaction.annotation.Transactional
 
 class BrowseHikesImpl(
     private val hikes: HikeFacade, private val trails: TrailFacade,
-    private val registrations: RegistrationFacade, private val members: MemberFacade
+    private val registrations: RegistrationFacade, private val members: MemberFacade,
+    private val clock: TimeProvider
 ) : BrowseHikes {
     override fun browse(query: BrowseHikesQuery): List<HikeSummaryDto> = hikes.all()
         .asSequence()
-        .filter { it.status == HikeStatus.OPEN || (query.includeFull && it.status == HikeStatus.FULL) }
+        .filter { it.isPubliclyAvailable(clock.now()) && (query.includeFull || it.status == HikeStatus.OPEN) }
         .filter { query.date == null || it.startAt.toLocalDate() == query.date }
         .filter { query.trailName == null || trails.get(it.trailId).name.contains(query.trailName, ignoreCase = true) }
         .filter { query.difficulty == null || trails.get(it.trailId).difficulty == query.difficulty }
@@ -111,13 +112,17 @@ class SendHikeReminderImpl(
         ensure(hike.status != HikeStatus.CANCELLED, "Randonnée annulée")
         ensure(hike.startAt.toLocalDate() == clock.now().toLocalDate().plusDays(1), "Rappel seulement la veille")
         val trail = trails.get(hike.trailId)
-        val forecast = runCatching { weather.forecast(hike.trailId) }.getOrNull()
+        val forecast = runCatching {
+            weather.forecast(hike.trailId, hike.startAt.toLocalDate(), hike.meetingLat, hike.meetingLon)
+        }.getOrNull()
+        val meetingPoint = if (hike.meetingLat != null && hike.meetingLon != null)
+            "${hike.meetingLat}, ${hike.meetingLon}" else trail.meetingPoint
         val warning = if (forecast?.rainExpected == true || forecast?.snowExpected == true)
             " Attention : pluie ou neige prévue." else ""
         for (registration in registrations.confirmed(hike.id)) {
             val message = EmailMessage(members.get(registration.hikerId).email,
                 "Rappel : ${hike.title}",
-                "Randonnée ${hike.title} le ${hike.startAt}, sentier ${trail.name}, départ ${trail.meetingPoint}.$warning")
+                "Randonnée ${hike.title} le ${hike.startAt}, sentier ${trail.name}, départ $meetingPoint.$warning")
             notifications.requested(hike.id, message)
             runCatching { email.enqueue(message) } // Publication d’événement préalable : livraison asynchrone ultérieure
         }

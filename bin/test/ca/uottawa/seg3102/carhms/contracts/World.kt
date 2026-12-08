@@ -48,7 +48,7 @@ class World {
     val memberFactory = object : MemberFactory {
         override fun create(data: NewMember) = Member(UUID.randomUUID(), data.email, data.fullName,
             data.telephone, data.address, data.birthDate, data.emergencyName,
-            data.emergencyPhone, data.skill)
+            data.emergencyPhone, data.skill, guardianConsent = data.guardianConsent)
     }
     val memberFacade = MemberFacade(memberRepository, memberFactory, invitationCodes, identity, publisher, clock)
     val trails = linkedMapOf<String, Trail>()
@@ -66,7 +66,7 @@ class World {
     val hikeFactory = object : HikeFactory {
         override fun create(data: NewHike): Hike = Hike(UUID.randomUUID(), data.organizerId,
             data.title, data.description, data.trailId, data.startAt,
-            data.durationMinutes, data.deadline, data.capacity)
+            data.durationMinutes, data.deadline, data.capacity, meetingLat = data.meetingLat, meetingLon = data.meetingLon)
     }
     val hikeFacade = HikeFacade(hikeRepository, hikeFactory, trailFacade, memberFacade,
         identity, publisher, clock)
@@ -86,13 +86,15 @@ class World {
     val emailService = EmailService { emails.add(it) }
     var forecast: Forecast? = Forecast()
     var weatherFails = false
-    val weatherService = WeatherService { _ ->
+    var forecastDate: LocalDate? = null
+    val weatherService = WeatherService { _, date, _, _ ->
+        forecastDate = date
         if (weatherFails) error("Service météo indisponible") else forecast
     }
     val credentials = mutableMapOf<UUID, String>()
     val credentialService = CredentialService { id, _ -> credentials[id] = "hachage simulé (aucun mot de passe brut stocké)" }
     val notificationFacade = NotificationFacade(publisher, clock)
-    val browse = BrowseHikesImpl(hikeFacade, trailFacade, registrationFacade, memberFacade)
+    val browse = BrowseHikesImpl(hikeFacade, trailFacade, registrationFacade, memberFacade, clock)
     val register = RegisterHikerImpl(memberFacade, credentialService)
     val signUp = SignUpForHikeImpl(registrationFacade, memberFacade, emailService, notificationFacade)
     val cancelSignUp = CancelSignUpImpl(registrationFacade, memberFacade, emailService, notificationFacade)

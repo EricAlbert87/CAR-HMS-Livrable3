@@ -12,6 +12,12 @@ Fonctionnalité: Créer une randonnée
     Et son statut initial est « OUVERTE »
     Et son créateur est enregistré
 
+  Scénario: Conserver le point de rencontre sélectionné sur la carte
+    Étant donné un organisateur et un sentier admissibles
+    Quand l'organisateur soumet une randonnée avec un point de rencontre sur la carte
+    Alors un identifiant unique est attribué à la randonnée
+    Et les coordonnées du point de rencontre sont enregistrées
+
   Scénario: Rejeter un certificat expiré le jour de la randonnée
     Étant donné un organisateur dont le certificat expire avant la date prévue
     Quand il tente de créer la randonnée
