@@ -51,11 +51,11 @@
  <section *ngIf="tab==='profil' && !user" class="auth-layout section"><div class="card auth-card"><p class="eyebrow dark">BIENVENUE AU CAIRN</p><h2>{{authMode==='login'?'Se connecter':'Créer mon compte'}}</h2>
   <div class="segmented"><button [class.selected]="authMode==='login'" (click)="authMode='login'">Connexion</button><button [class.selected]="authMode==='register'" (click)="authMode='register'">Inscription</button></div>
   <form *ngIf="authMode==='login'" (ngSubmit)="login()"><label>Courriel <input name="email" type="email" required [(ngModel)]="loginEmail" /></label>
-   <label>Mot de passe <input name="password" type="password" required [(ngModel)]="loginPassword" /></label><button class="btn primary wide" [disabled]="busy">Connexion</button></form>
+   <label>Mot de passe <input name="password" type="password" autocomplete="current-password" required [(ngModel)]="loginPassword" /></label><button class="btn primary wide" [disabled]="busy">Connexion</button></form>
   <form *ngIf="authMode==='register'" (ngSubmit)="register()" class="form-grid">
    <label>Code d'invitation<input name="invite" required [(ngModel)]="registration.invitationCode" /></label>
    <label>Courriel<input name="email" type="email" required [(ngModel)]="registration.email" /></label>
-   <label>Mot de passe (8 caractères minimum)<input name="pw" type="password" required minlength="8" [(ngModel)]="registration.password" /></label>
+   <label>Mot de passe (8 caractères minimum)<input name="pw" type="password" autocomplete="new-password" required minlength="8" [(ngModel)]="registration.password" /></label>
    <label>Nom complet<input name="full" required [(ngModel)]="registration.fullName" /></label>
    <label>Téléphone<input name="tel" required [(ngModel)]="registration.telephone" /></label>
    <label>Adresse<input name="addr" required [(ngModel)]="registration.address" /></label>

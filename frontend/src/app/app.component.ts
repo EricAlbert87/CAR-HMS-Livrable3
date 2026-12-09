@@ -59,15 +59,53 @@ export class AppComponent implements OnInit {
        }}
    }catch(e:any){this.error=e?.error?.erreur||e?.message||'Impossible de charger les données.';}
  }
- async login(){await this.task(async()=>{
-     await this.api.csrf();this.user=await this.api.post<User>('/auth/login',{email:this.loginEmail,password:this.loginPassword});
-     this.tab='catalogue';
-   },'Connexion réussie.');}
+  async login() {
+    await this.task(async () => {
+        await this.api.csrf();
+
+        try {
+            this.user = await this.api.post<User>(
+                '/auth/login',
+                {
+                    email: this.loginEmail.trim(),
+                    password: this.loginPassword
+                }
+            );
+
+            this.loginPassword = '';
+            this.tab = 'catalogue';
+
+        } catch (e: any) {
+            if (e.status === 401) {
+                this.loginPassword = '';
+                throw new Error(
+                    'Adresse courriel ou mot de passe incorrect. Veuillez réessayer.'
+                );
+            }
+            throw e;
+        }
+    }, 'Connexion réussie.');
+  }
  async logout(){await this.task(async()=>{
      await this.api.post('/auth/logout');this.user=null;this.profile=null;this.own=[];this.ownHikes=[];this.adminHikes=[];this.adminMembers=[];this.approval=null;this.tab='catalogue';
      await this.api.csrf();
    },'Déconnexion réussie.');}
- async register(){await this.task(async()=>{await this.api.csrf();await this.api.post('/hikers/register',this.registration);this.authMode='login';this.loginEmail=this.registration.email;},'Compte créé. Connectez-vous.');}
+ async register() {
+    await this.task(async () => {
+        await this.api.csrf();
+
+        await this.api.post(
+            '/hikers/register',
+            this.registration
+        );
+
+        this.loginEmail = this.registration.email.trim();
+        this.loginPassword = '';
+        this.registration.password = '';
+        this.authMode = 'login';
+
+    }, 'Compte créé avec succès. Entrez votre mot de passe pour vous connecter.');
+  }
  async signUp(h:Hike){await this.task(()=>this.api.post(`/hikes/${h.id}/signups`), 'Votre demande d’inscription a été enregistrée.');}
  async cancelRegistration(r:Registration){if(!confirm('Annuler cette inscription ?'))return;
    await this.task(()=>this.api.delete(`/my/registrations/${r.id}`),'Inscription annulée.');}
