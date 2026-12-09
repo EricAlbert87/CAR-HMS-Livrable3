@@ -2,7 +2,7 @@
 
 Application Web universitaire en français : Angular/TypeScript + Kotlin/Spring Boot + PostgreSQL + Mailpit, gérée par Docker Compose.
 
-## Démarrage sur Mac (Docker Desktop)
+## Démarrage avec Docker Compose
 
 1. Installer et démarrer **Docker Desktop** (Docker Compose inclus).
 2. Dans le Terminal, ouvrir la racine du projet (où se trouve `docker-compose.yml`).
@@ -10,7 +10,7 @@ Application Web universitaire en français : Angular/TypeScript + Kotlin/Spring 
 4. Exécuter **`docker compose up --build -d`**.
 5. Vérifier **`docker compose ps`** puis **`docker compose logs -f backend`**.
 6. Ouvrir **http://localhost:4200** (interface Angular), **http://localhost:8025** (courriels de test Mailpit).
-7. API : **http://localhost:8080/api/hikes**. Les données restent dans un volume PostgreSQL.
+7. API : **http://localhost:8081/api/hikes**. Le port PostgreSQL sur l'hôte est 5433. Les données restent dans un volume PostgreSQL.
 8. Arrêter : `docker compose down`. Pour réinitialiser **toutes les données** : `docker compose down -v` (destructif).
 
 > L'import CCN est tenté au démarrage. Si la CCN est indisponible, des parcours **explicitement étiquetés DEMO — non CCN** peuvent être ajoutés pour démontrer les fonctions sans prétendre qu'il s'agit de vrais sentiers. Pour une application utilisant exclusivement le catalogue officiel, régler `DEMO_FALLBACK_TRAILS=false` et synchroniser lorsque l'API est disponible. Les chemins de carte DEMO sont synthétiques. Dans le catalogue CCN réel, chaque enregistrement géographique importé est un **segment** et ne constitue pas nécessairement un itinéraire de randonnée complet.
@@ -45,27 +45,22 @@ Pour remplacer ces informations, utiliser les variables `DEMO_PASSWORD`, `SEED_C
 
 ## Tests
 
-**Contrats du livrable 2 conservés :** `./gradlew clean test` (11 fonctionnalités / 30 scénarios annoncés par les fichiers). Cette suite ne dépend pas d'une base de données opérationnelle; elle utilise les doubles des sources de test.
+**Contrats du livrable 2 conservés :** `./gradlew clean test` (11 fonctionnalités / 33 scénarios). Sous Windows, utiliser `.\gradlew.bat clean test`. Cette suite utilise les doubles des sources de test.
 
 Contrôle HTTP additionnel après `docker compose up --build -d` : `python3 scripts/smoke_api.py` (nécessite DEMO_SEED=true et le mot de passe par défaut ou `DEMO_PASSWORD` correspondant).
 
-Les tests Cucumber, l'assemblage Angular et l'exécution Docker doivent être vérifiés sur la machine de l'équipe avant la remise; **ils n'ont pas été exécutés dans l'environnement de génération**, où les accès réseau aux registres de dépendances et Docker n'étaient pas disponibles.
+## Développement de l'interface Angular
 
-## Développement local sans Docker pour Angular (backend PostgreSQL et Mailpit requis)
+Démarrer d'abord la pile Docker Compose, puis arrêter son conteneur frontend pour libérer le port 4200. Le proxy Angular transmet `/api` au backend Compose sur le port hôte 8081.
 
 ```bash
-# Terminal 1 : PostgreSQL et Mailpit
-# (démarrer les services Docker nécessaires)
-docker compose up -d db mailpit
-# Terminal 2 : Backend
-./gradlew bootRun
-# Terminal 3 : Frontend
+docker compose stop frontend
 cd frontend
-npm install
+npm ci
 npm start
 ```
 
-Les commandes Angular proxyfient `/api` vers `http://localhost:8080`; l'URL publique du frontend reste http://localhost:4200.
+Utiliser ensuite http://localhost:4200. `npm run build` produit la version de distribution.
 
 ## Structure et architecture
 
@@ -75,7 +70,6 @@ Les commandes Angular proxyfient `/api` vers `http://localhost:8080`; l'URL publ
 - `src/test` : Cucumber et doubles en mémoire des livrables précédents.
 - `frontend` : Angular en français, carte Leaflet avec tuiles OSM.
 - `docs/Livrable2.md` et `Rapport_Livrable1.md` : documents historiques conservés.
-- `docs/Livrable3.md` : rapport du troisième livrable, `docs/Script_Demo_Eric_Joseph.md` : scénario vidéo.
 - `docs/diagrammes` : PlantUML de déploiement, wireframe et storyboards.
 
 ## Confidentialité et limites du MVP

@@ -11,7 +11,8 @@ export class AppComponent implements OnInit {
  private readonly api=inject(Api);
  user:User|null=null; profile:Member|null=null;
  tab:Tab='catalogue'; authMode:'login'|'register'='login';
- hikes:Hike[]=[]; trails:Trail[]=[]; own:Registration[]=[]; ownHikes:Hike[]=[]; adminMembers:Member[]=[];
+ hikes:Hike[]=[]; trails:Trail[]=[]; own:Registration[]=[]; ownHikes:Hike[]=[]; adminHikes:Hike[]=[]; adminMembers:Member[]=[];
+ approval: {member:Member; certificateNumber:string; issueDate:string; expirationDate:string; maximumDifficulty:string}|null=null;
  outbox:any[]=[]; report:any=null;
  busy=false; notice=''; error='';
  selected:Hike|null=null;
@@ -51,7 +52,11 @@ export class AppComponent implements OnInit {
      if(this.selected)this.selected=this.hikes.find(h=>h.id===this.selected?.id)||null;
      if(this.user){this.profile=await this.api.get<Member>('/hikers/me');this.own=await this.api.get<Registration[]>('/my/registrations');
        if(this.isOrganizer)this.ownHikes=await this.api.get<Hike[]>('/my/hikes');
-       if(this.isAdmin)this.adminMembers=await this.api.get<Member[]>('/admin/members');}
+       if(this.isAdmin){
+         [this.adminMembers,this.adminHikes]=await Promise.all([
+           this.api.get<Member[]>('/admin/members'),this.api.get<Hike[]>('/admin/hikes')
+         ]);
+       }}
    }catch(e:any){this.error=e?.error?.erreur||e?.message||'Impossible de charger les données.';}
  }
  async login(){await this.task(async()=>{
@@ -59,7 +64,7 @@ export class AppComponent implements OnInit {
      this.tab='catalogue';
    },'Connexion réussie.');}
  async logout(){await this.task(async()=>{
-     await this.api.post('/auth/logout');this.user=null;this.profile=null;this.own=[];this.adminMembers=[];this.tab='catalogue';
+     await this.api.post('/auth/logout');this.user=null;this.profile=null;this.own=[];this.ownHikes=[];this.adminHikes=[];this.adminMembers=[];this.approval=null;this.tab='catalogue';
      await this.api.csrf();
    },'Déconnexion réussie.');}
  async register(){await this.task(async()=>{await this.api.csrf();await this.api.post('/hikers/register',this.registration);this.authMode='login';this.loginEmail=this.registration.email;},'Compte créé. Connectez-vous.');}
@@ -75,8 +80,20 @@ export class AppComponent implements OnInit {
  async cancelHike(h:Hike){const reason=prompt('Motif de l’annulation :');if(!reason?.trim())return;
    await this.task(()=>this.api.post(`/hikes/${h.id}/cancel`,{reason}),'Randonnée annulée.');}
  async membership(m:Member){await this.task(()=>this.api.put(`/admin/members/${m.id}/membership`,{status:m.membership}),'Adhésion modifiée.');}
- async approve(m:Member){const n=prompt('Numéro de certificat :',`CERT-${m.fullName.slice(0,4).toUpperCase()}`);if(!n)return;
-   await this.task(()=>this.api.post(`/admin/members/${m.id}/organizer`,{certificateNumber:n,issueDate:'2026-01-01',expirationDate:'2035-12-31',maximumDifficulty:'VERY_DIFFICULT'}),'Organisateur approuvé.');}
+ openApproval(member:Member){
+   this.approval={member,certificateNumber:'',issueDate:'',expirationDate:'',maximumDifficulty:'EASY'};
+ }
+ async approve(){
+   if(!this.approval)return;
+   const {member,...certificate}=this.approval;
+   await this.task(async()=>{
+      await this.api.post(`/admin/members/${member.id}/organizer`, certificate);
+      this.approval=null;
+   },'Organisateur approuvé.');
+ }
+ canCancel(hike:Hike){
+   return hike.status!=='CANCELLED' && hike.status!=='COMPLETED' && Date.parse(hike.startsAt)>Date.now();
+ }
  async addInvitation(){await this.task(()=>this.api.post('/admin/invitations',{code:this.newInvitation}),'Code d’invitation créé.');}
  async synchronize(){await this.task(()=>this.api.post('/admin/trails/sync'), 'Synchronisation CCN terminée (vérifiez le catalogue).');}
  async closeJob(){await this.task(()=>this.api.post('/admin/jobs/close'),'Vérification des fermetures effectuée.');}

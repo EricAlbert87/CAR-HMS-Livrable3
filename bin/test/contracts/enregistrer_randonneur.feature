@@ -15,6 +15,13 @@ Fonctionnalité: Enregistrer un randonneur
     Alors la création du compte est refusée
     Et le système demande le nom du tuteur et son acceptation de la décharge
 
+  Scénario: Enregistrer un membre mineur avec le consentement du tuteur
+    Étant donné un membre âgé de moins de 18 ans
+    Et un code d'invitation valide et non utilisé
+    Quand le membre soumet le nom et le consentement du tuteur légal
+    Alors un compte de randonneur est créé avec une adhésion active
+    Et le nom du tuteur légal et son acceptation sont enregistrés
+
   Scénario: Refuser une invitation non valide
     Étant donné un code d'invitation inconnu ou déjà utilisé
     Quand un membre tente de s'enregistrer

@@ -68,12 +68,24 @@ class SecurityConfig {
 
 @Service
 class CurrentActor(private val db: JdbcTemplate) {
-    fun id(): UUID {
+    fun idOrNull(): UUID? {
         val authentication = SecurityContextHolder.getContext().authentication
-        if (authentication?.isAuthenticated != true || authentication.name == "anonymousUser")
-            throw org.springframework.security.access.AccessDeniedException("Connexion requise")
-        return db.query("SELECT id FROM members WHERE lower(email)=lower(?)", {rs,_ -> rs.getObject(1,UUID::class.java)},authentication.name)
-            .firstOrNull() ?: throw org.springframework.security.access.AccessDeniedException("Compte inconnu")
+        if (authentication?.isAuthenticated != true || authentication is org.springframework.security.authentication.AnonymousAuthenticationToken)
+            return null
+        return db.query("SELECT id FROM members WHERE lower(email)=lower(?)",
+            { rs, _ -> rs.getObject(1, UUID::class.java) }, authentication.name).firstOrNull()
+    }
+
+    fun id(): UUID = idOrNull()
+        ?: throw org.springframework.security.access.AccessDeniedException("Connexion requise")
+
+    fun connectedUser(): ConnectedUser {
+        val id = id()
+        val record = db.query("SELECT email,full_name FROM members WHERE id=?",
+            { rs, _ -> rs.getString(1) to rs.getString(2) }, id).first()
+        val roles = db.query("SELECT role FROM member_roles WHERE member_id=? ORDER BY role",
+            { rs, _ -> rs.getString(1) }, id)
+        return ConnectedUser(id, record.first, record.second, roles)
     }
 }
 
@@ -84,8 +96,7 @@ data class ConnectedUser(val id: UUID, val email: String, val name: String, val 
 @RequestMapping("/api/auth")
 class AuthController(
     private val manager: AuthenticationManager,
-    private val actor: CurrentActor,
-    private val db: JdbcTemplate
+    private val actor: CurrentActor
 ) {
     private val repository = HttpSessionSecurityContextRepository()
     @GetMapping("/csrf") fun csrf(request: HttpServletRequest): Map<String,String> {
@@ -102,12 +113,7 @@ class AuthController(
         repository.saveContext(context,request,response)
         return me()
     }
-    @GetMapping("/me") fun me(): ConnectedUser {
-        val id = actor.id()
-        val record = db.query("SELECT email,full_name FROM members WHERE id=?", {rs,_ -> rs.getString(1) to rs.getString(2)},id).first()
-        val roles = db.query("SELECT role FROM member_roles WHERE member_id=? ORDER BY role",{rs,_ -> rs.getString(1)},id)
-        return ConnectedUser(id,record.first,record.second,roles)
-    }
+    @GetMapping("/me") fun me(): ConnectedUser = actor.connectedUser()
     @PostMapping("/logout") fun logout(request: HttpServletRequest): Map<String,String> {
         request.getSession(false)?.invalidate()
         SecurityContextHolder.clearContext()

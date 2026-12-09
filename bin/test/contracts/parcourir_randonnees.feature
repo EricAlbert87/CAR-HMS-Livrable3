@@ -18,3 +18,8 @@ Fonctionnalité: Parcourir les randonnées
     Étant donné une randonnée complète dont la date limite d'inscription n'est pas atteinte
     Quand un visiteur parcourt les randonnées avec l'option « inclure les randonnées complètes »
     Alors la randonnée complète est affichée avec zéro place disponible
+
+  Scénario: Masquer une randonnée complète à sa date limite
+    Étant donné une randonnée complète dont la date limite d'inscription est atteinte
+    Quand un visiteur parcourt les randonnées avec l'option « inclure les randonnées complètes »
+    Alors la randonnée complète n'est pas présentée

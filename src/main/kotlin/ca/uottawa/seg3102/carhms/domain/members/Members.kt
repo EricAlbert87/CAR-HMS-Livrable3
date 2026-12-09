@@ -5,6 +5,7 @@ import ca.uottawa.seg3102.carhms.domain.identity.*
 import ca.uottawa.seg3102.carhms.domain.trails.TrailDifficulty
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.Period
 import java.util.UUID
 
 data class OrganizerCertificate(
@@ -17,6 +18,8 @@ data class OrganizerCertificate(
 }
 
 // Entité : identité stable, informations modifiables et certification facultative.
+data class GuardianConsent(val name: String, val acceptedAt: OffsetDateTime)
+
 data class Member(
     val id: UUID,
     val email: String,
@@ -28,13 +31,15 @@ data class Member(
     var emergencyPhone: String,
     var skillLevel: SkillLevel,
     var membership: MembershipStatus = MembershipStatus.ACTIVE,
-    var certificate: OrganizerCertificate? = null
+    var certificate: OrganizerCertificate? = null,
+    val guardianConsent: GuardianConsent? = null
 )
 
 data class NewMember(
     val email: String, val fullName: String, val telephone: String,
     val address: String, val birthDate: LocalDate,
-    val emergencyName: String, val emergencyPhone: String, val skill: SkillLevel
+    val emergencyName: String, val emergencyPhone: String, val skill: SkillLevel,
+    val guardianConsent: GuardianConsent? = null
 )
 
 interface MemberFactory { fun create(data: NewMember): Member }
@@ -63,11 +68,16 @@ class MemberFacade(
                  guardian: String?, guardianWaiver: Boolean): UUID {
         ensure(data.email.contains('@') && data.fullName.isNotBlank(), "Données de membre invalides")
         ensure(members.byEmail(data.email) == null, "Courriel déjà enregistré")
-        val age = java.time.Period.between(data.birthDate, clock.now().toLocalDate()).years
-        ensure(age >= 0 && waiver, "Décharge obligatoire")
-        if (age < 18) ensure(!guardian.isNullOrBlank() && guardianWaiver, "Consentement du tuteur requis")
+        val now = clock.now()
+        val today = now.toLocalDate()
+        ensure(!data.birthDate.isAfter(today), "Date de naissance invalide")
+        ensure(waiver, "Décharge obligatoire")
+        val consent = if (Period.between(data.birthDate, today).years < 18) {
+            ensure(!guardian.isNullOrBlank() && guardianWaiver, "Consentement du tuteur requis")
+            GuardianConsent(requireNotNull(guardian).trim(), now)
+        } else null
         ensure(invitations.consume(invitation), "Code d'invitation invalide")
-        val member = factory.create(data)
+        val member = factory.create(data.copy(guardianConsent = consent))
         members.save(member)
         identity.grant(member.id, Role.HIKER)
         events.publish(MemberChanged(member.id, member.id.toString(), clock.now(), "REGISTERED"))

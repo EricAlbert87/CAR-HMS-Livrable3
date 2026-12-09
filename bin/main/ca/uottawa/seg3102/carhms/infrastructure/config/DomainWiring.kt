@@ -24,7 +24,7 @@ class DomainWiring {
     @Bean fun notificationFacade(events: DomainEventPublisher,clock: TimeProvider) = NotificationFacade(events,clock)
     @Bean fun reportingFacade(hikes: HikeRepository,registrations: RegistrationRepository) = ReportingFacade(hikes,registrations)
 
-    @Bean fun browseHikes(hikes: HikeFacade,trails: TrailFacade,registrations: RegistrationFacade,members: MemberFacade): BrowseHikes = BrowseHikesImpl(hikes,trails,registrations,members)
+    @Bean fun browseHikes(hikes: HikeFacade,trails: TrailFacade,registrations: RegistrationFacade,members: MemberFacade,clock: TimeProvider): BrowseHikes = BrowseHikesImpl(hikes,trails,registrations,members,clock)
     @Bean fun registerHiker(members: MemberFacade,credentials: CredentialService): RegisterHiker = RegisterHikerImpl(members,credentials)
     @Bean fun signUpForHike(registrations: RegistrationFacade,members: MemberFacade,email: EmailService,notifications: NotificationFacade): SignUpForHike = SignUpForHikeImpl(registrations,members,email,notifications)
     @Bean fun cancelSignUp(registrations: RegistrationFacade,members: MemberFacade,email: EmailService,notifications: NotificationFacade): CancelSignUp = CancelSignUpImpl(registrations,members,email,notifications)

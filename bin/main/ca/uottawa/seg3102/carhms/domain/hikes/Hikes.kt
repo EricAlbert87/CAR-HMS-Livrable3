@@ -17,6 +17,9 @@ data class Hike(
     val meetingLat: Double? = null, val meetingLon: Double? = null
 )
 
+fun Hike.isPubliclyAvailable(now: OffsetDateTime): Boolean =
+    (status == HikeStatus.OPEN || status == HikeStatus.FULL) && now.isBefore(deadline)
+
 data class NewHike(val organizerId: UUID, val title: String, val description: String,
                    val trailId: String, val startAt: OffsetDateTime, val durationMinutes: Int,
                    val deadline: OffsetDateTime, val capacity: Int,
@@ -55,7 +58,8 @@ class HikeFacade(
         ensure(trail.hikingAllowed && trail.availableAt(data.startAt.toLocalDate()), "Sentier non admissible")
         ensure(cert.maximumDifficulty.ordinal >= trail.difficulty.ordinal, "Niveau d'organisateur insuffisant")
         ensure(data.title.isNotBlank() && data.description.isNotBlank() && data.capacity > 0 && data.durationMinutes > 0, "Informations invalides")
-        ensure(data.startAt.isAfter(clock.now()) && data.deadline.isAfter(clock.now()) && data.deadline.isBefore(data.startAt), "Dates invalides")
+        val now = clock.now()
+        ensure(data.startAt.isAfter(now) && !data.deadline.isBefore(now) && data.deadline.isBefore(data.startAt), "Dates invalides")
         ensure(!data.deadline.isBefore(data.startAt.minusDays(14)), "Date limite trop éloignée")
         ensure((data.meetingLat == null) == (data.meetingLon == null), "Coordonnées de rencontre incomplètes")
         ensure(data.meetingLat == null || (data.meetingLat in -90.0..90.0 && data.meetingLon!! in -180.0..180.0), "Coordonnées invalides")
